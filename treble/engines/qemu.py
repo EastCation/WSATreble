@@ -256,7 +256,7 @@ class QemuArm64Engine(Engine):
             "qemu_version": version,
             "machine": "virt (gic-version=2) + cortex-a55 + virtio-gpu + virtio-net",
             "acceleration": "TCG (upstream QEMU, software emulation)",
-            "userdata": "per-instance grow-on-demand Dynamic VHDX",
+            "userdata": "per-instance grow-on-demand Dynamic VHD/VHDX",
             "window_stack": "virtio-gpu scanout (QMP) + WSATreble host window",
             "tee": "disabled (optional): KeyMint/TEE/Remote Provisioning off; "
                    "banking/DRM/Play Integrity/keystore apps cannot run",
@@ -267,7 +267,14 @@ class QemuArm64Engine(Engine):
         return self.library.instance_dir(inst["id"]) / "runtime.json"
 
     def userdata_path(self, inst: dict) -> Path:
-        return self.library.instance_dir(inst["id"]) / "userdata.vhdx"
+        d = self.library.instance_dir(inst["id"])
+        vhd = d / "userdata.vhd"
+        if vhd.exists():
+            return vhd
+        legacy = d / "userdata.vhdx"
+        if legacy.exists():
+            return legacy
+        return vhd
 
     def log_path(self, inst: dict) -> Path:
         return self.library.instance_dir(inst["id"]) / "serial.log"
@@ -275,17 +282,24 @@ class QemuArm64Engine(Engine):
     def prepare(self, inst: dict, rom: dict | None = None, progress=None) -> dict:
         a = self.assets_dir()
         for n in ("qemu/qemu-system-aarch64.exe", "kernel.img", "ramdisk.cpio",
-                  "vendor.img", "metadata.img", "cache.img", "userdata_blank.vhdx"):
+                  "vendor.img", "metadata.img", "cache.img"):
             if not (a / n).exists():
                 raise EngineError(f"ARM64 QEMU asset missing: {a / n}")
+        blank_ud = a / "userdata_blank.vhd"
+        if not blank_ud.exists():
+            blank_ud = a / "userdata_blank.vhdx"
+        if not blank_ud.exists():
+            raise EngineError(f"ARM64 QEMU asset missing: {a / 'userdata_blank.vhd'}")
         d = self.library.instance_dir(inst["id"])
         d.mkdir(parents=True, exist_ok=True)
         ud = self.userdata_path(inst)
         created_ud = False
         if not ud.exists() or (inst.get("config") or {}).get("wipe_data"):
-            if ud.exists():
-                ud.unlink()
-            shutil.copyfile(a / "userdata_blank.vhdx", ud)
+            for stale in (d / "userdata.vhd", d / "userdata.vhdx"):
+                if stale.exists():
+                    stale.unlink()
+            ud = d / "userdata.vhd"
+            shutil.copyfile(blank_ud, ud)
             created_ud = True
         cfg = inst.get("config") or {}
         if cfg.get("system_disk"):
@@ -447,8 +461,6 @@ class QemuArm64Engine(Engine):
             s = f"if=none,id={dev_id},file={path},format={fmt}"
             if ro:
                 s += ",readonly=on"
-            elif fmt == "vhdx":
-                s += ",cache=writeback"
             else:
                 s += ",cache=writethrough"
             return ["-drive", s, "-device", f"virtio-blk-device,drive={dev_id}"]
@@ -458,7 +470,9 @@ class QemuArm64Engine(Engine):
         # vdd=metadata, vde=vendor.
         args += blk("vendor", a / "vendor.img", ro=True)
         args += blk("metadata", a / "metadata.img")
-        args += blk("userdata", prep["userdata"], "vhdx")
+        ud_path = prep["userdata"]
+        ud_fmt = "vpc" if ud_path.lower().endswith(".vhd") else "vhdx"
+        args += blk("userdata", ud_path, ud_fmt)
         args += blk("cache", a / "cache.img")
         sys_disk = prep["overlay"].get("system_disk") or (a / "baseline_system.img")
         args += blk("system", sys_disk, ro=True)
@@ -844,5 +858,6 @@ class QemuArm64Engine(Engine):
             return "\n".join(lines[-tail:])
         except Exception:
             return ""
+
 
 

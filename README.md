@@ -6,6 +6,10 @@ WSATreble 是一个 WSA 风格的 Android 子系统实验项目：使用上游 Q
 
 > **早期预览，按现状发布。** 目前仅在开发机上验证，欢迎反馈问题。
 
+## 文档
+
+快速开始、APK 安装、调试、通知/剪贴板集成与 Root/KernelSU 说明见 [`docs/`](docs/README.md)。
+
 ## Download
 
 不想自己准备运行资源？直接下载 [Releases](https://github.com/EastCation/WSATreble/releases) 中的 **WSATreble AOSP Android 12L (ARM64)** 即点即用包：
@@ -24,11 +28,12 @@ WSATreble 是一个 WSA 风格的 Android 子系统实验项目：使用上游 Q
 | KaleidoscopeOS 12 J607F (EROFS) | 可启动到桌面，实验性 |
 | KaleidoscopeOS 12 GSI | 可启动到桌面 |
 | 原生多窗口宿主 | 可用：自由缩放、100% UI 缩放、剪贴板、通知（实验性） |
+| Root | 调试构建支持 `adb root`；KernelSU 需自编译匹配内核/模块，见 [docs/kernelsu-root.md](docs/kernelsu-root.md) |
 
 ## What works
 
 - 导入 ARM64 GSI / fastboot 镜像 / recovery 包 / 厂商 OTA zip
-- 每实例按需增长的 Dynamic VHDX userdata
+- 每实例按需增长的 Dynamic VHD userdata
 - Mesa virgl → QEMU `virtio-gpu-gl-device` → ANGLE D3D11 渲染
 - 每个 Android 任务一个原生 Win32/D3D11 窗口：自由缩放、高 DPI、鼠标/触摸、滚轮、右键返回
 - 逻辑分辨率跟随窗口客户区大小，UI 密度固定（100% 缩放）
@@ -43,6 +48,7 @@ WSATreble 是一个 WSA 风格的 Android 子系统实验项目：使用上游 Q
 - **TEE 安全能力关闭**：银行、支付宝、Play Integrity、DRM、硬件 keystore 类应用无法正常运行
 - **仍为实验性**：部分应用/ROM 可能崩溃或无法显示；物理扫描模式固定为启动皮肤分辨率，窗口缩放通过逻辑显示覆盖实现
 - 原生窗口宿主为单客户端连接，同一实例不要同时运行多个宿主
+- Root：当前镜像不含 KernelSU，可通过 `adb root` 获得 root shell；KernelSU 集成需要自行编译匹配内核，详见 [docs/kernelsu-root.md](docs/kernelsu-root.md)
 
 ## Requirements
 
@@ -80,7 +86,7 @@ copy config.example.json config.json
 ```powershell
 python treble.py doctor
 python treble.py devices
-python treble.py start <instance-id> --window
+python treble.py start <instance-id> --host
 ```
 
 网页界面：
