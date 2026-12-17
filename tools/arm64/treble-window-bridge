@@ -1,0 +1,16 @@
+#!/system/bin/sh
+# WSATreble guest window bridge launcher.
+# The bridge jar is discovered from /data/local/tmp, /system/framework or
+# TREBLE_BRIDGE_JAR (used by the host engine when pushing a fresh jar).
+JAR="${TREBLE_BRIDGE_JAR:-}"
+if [ -z "$JAR" ]; then
+  if [ -f /data/local/tmp/treble-window-bridge.jar ]; then
+    JAR=/data/local/tmp/treble-window-bridge.jar
+  else
+    JAR=/system/framework/treble-window-bridge.jar
+  fi
+fi
+if [ -d /data/local/tmp ] && [ -w /data/local/tmp ]; then
+  echo $$ > /data/local/tmp/treble-bridge.pid 2>/dev/null || true
+fi
+CLASSPATH="$JAR" exec /system/bin/app_process /system/bin com.treble.WindowBridge "$@"

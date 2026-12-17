@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WSATreble — Android Firmware Runtime</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">T</div>
+        <div>
+          <div class="brand-name">WSATreble</div>
+          <div class="brand-sub">Android firmware runtime</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-item active" data-view="library">
+          <span class="ico">▤</span> Library
+          <span class="count" id="nav-rom-count">0</span>
+        </button>
+        <button class="nav-item" data-view="devices">
+          <span class="ico">▣</span> Devices
+          <span class="count" id="nav-inst-count">0</span>
+        </button>
+        <button class="nav-item" data-view="engines">
+          <span class="ico">⚙</span> Engines
+        </button>
+      </nav>
+      <div class="side-card" id="side-status">
+        <div class="side-title">Runtime</div>
+        <div class="side-row"><span class="dot" id="side-dot"></span><span id="side-state">checking…</span></div>
+        <div class="side-meta" id="side-meta">—</div>
+      </div>
+      <div class="side-foot">
+        <div>WSATreble <span id="app-version">0.1.0</span></div>
+        <div class="muted">ARM64 → QEMU/TCG · x86 → native WSA</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- ============ LIBRARY ============ -->
+      <section class="view active" id="view-library">
+        <header class="view-head">
+          <div>
+            <h1>Firmware Library</h1>
+            <p class="sub">Import GSIs, fastboot images, recovery ZIPs, payload OTAs and vendor packages. WSATreble detects the ABI and routes x86/x86_64 firmware to native WSA and ARM64 firmware to the QEMU ARM64 engine.</p>
+          </div>
+        </header>
+
+        <div class="panel import-panel">
+          <div class="import-row">
+            <div class="field grow">
+              <label>Local firmware path</label>
+              <input type="text" id="import-path" placeholder="F:\Downloads\lineage-20-arm64-gsi.img  ·  .zip  ·  .tar  ·  .img" spellcheck="false">
+            </div>
+            <div class="field w220">
+              <label>Display name <span class="muted">(optional)</span></label>
+              <input type="text" id="import-name" placeholder="e.g. LineageOS 20 GSI">
+            </div>
+            <div class="import-actions">
+              <button class="btn primary" id="btn-import">Import firmware</button>
+              <button class="btn ghost" id="btn-upload">Upload…</button>
+              <input type="file" id="file-upload" hidden>
+            </div>
+          </div>
+          <div class="job-box hidden" id="import-job">
+            <div class="job-top"><span id="import-job-msg">working…</span><span id="import-job-pct">0%</span></div>
+            <div class="bar"><div class="bar-fill" id="import-job-bar"></div></div>
+            <div class="job-events" id="import-job-events"></div>
+          </div>
+          <div class="hint">
+            Formats: raw/sparse ext4 GSI · super.img (LP metadata) · OTA payload.bin · block-based OTA (new.dat/.br + transfer.list) ·
+            recovery ZIP · fastboot ZIP · Odin tar.md5 · factory tgz · gz/xz/lz4/br wrappers.
+          </div>
+        </div>
+
+        <div class="section-head">
+          <h2>Imported ROMs</h2>
+          <span class="muted" id="rom-count-label"></span>
+        </div>
+        <div class="grid rom-grid" id="rom-grid"></div>
+        <div class="empty hidden" id="rom-empty">
+          <div class="empty-ico">◈</div>
+          <h3>No firmware imported yet</h3>
+          <p>Paste a local path above and import a GSI or flashable package to get started.</p>
+        </div>
+      </section>
+
+      <!-- ============ DEVICES ============ -->
+      <section class="view" id="view-devices">
+        <header class="view-head">
+          <div>
+            <h1>Devices</h1>
+            <p class="sub">Managed Android instances. Each instance keeps its own AVD, userdata and boot logs.</p>
+          </div>
+          <button class="btn primary" id="btn-new-device">＋ New device</button>
+        </header>
+        <div class="devices-layout">
+          <div class="inst-list" id="inst-list"></div>
+          <div class="console-wrap" id="console-wrap">
+            <div class="empty" id="console-empty">
+              <div class="empty-ico">▣</div>
+              <h3>No device selected</h3>
+              <p>Create a device from a ROM in the Library, or select an existing instance.</p>
+            </div>
+            <div id="console" class="hidden">
+              <div class="console-head">
+                <div class="console-title">
+                  <div class="dot" id="con-dot"></div>
+                  <div>
+                    <div class="con-name" id="con-name">—</div>
+                    <div class="con-sub" id="con-sub">—</div>
+                  </div>
+                </div>
+                <div class="console-actions">
+                  <span class="chip" id="con-backend">—</span>
+                  <span class="chip state" id="con-state">stopped</span>
+                  <button class="btn primary" id="btn-start">▶ Start</button>
+                  <button class="btn danger hidden" id="btn-stop">■ Stop</button>
+                  <button class="btn ghost" id="btn-window">Host window</button>
+                  <button class="btn ghost icon" id="btn-del-inst" title="Delete instance">🗑</button>
+                </div>
+              </div>
+              <div class="job-box hidden" id="start-job">
+                <div class="job-top"><span id="start-job-msg">starting…</span><span id="start-job-pct">0%</span></div>
+                <div class="bar"><div class="bar-fill" id="start-job-bar"></div></div>
+              </div>
+              <div class="console-grid">
+                <div class="phone-col">
+                  <div class="phone-frame" id="phone-frame">
+                    <div class="phone-screen" id="phone-screen">
+                      <img id="screen-img" alt="">
+                      <div class="screen-overlay" id="screen-overlay">Stopped</div>
+                    </div>
+                  </div>
+                  <div class="phone-tools">
+                    <button class="tool" data-key="4" title="Back">◀</button>
+                    <button class="tool" data-key="3" title="Home">●</button>
+                    <button class="tool" data-key="187" title="Recents">■</button>
+                    <button class="tool" data-key="26" title="Power">⏻</button>
+                    <button class="tool" data-key="24" title="Volume up">＋</button>
+                    <button class="tool" data-key="25" title="Volume down">－</button>
+                    <button class="tool" id="btn-refresh-screen" title="Refresh screen">⟳</button>
+                  </div>
+                  <div class="text-send">
+                    <input type="text" id="input-text" placeholder="Type text to send to Android…">
+                    <button class="btn ghost" id="btn-send-text">Send</button>
+                  </div>
+                </div>
+                <div class="tab-col">
+                  <div class="tabs" id="con-tabs">
+                    <button class="tab active" data-tab="overview">Overview</button>
+                    <button class="tab" data-tab="apps">Apps</button>
+                    <button class="tab" data-tab="files">Files</button>
+                    <button class="tab" data-tab="clipboard">Clipboard</button>
+                    <button class="tab" data-tab="notifications">Notifications</button>
+                    <button class="tab" data-tab="logcat">Logcat</button>
+                    <button class="tab" data-tab="bootlog">Boot log</button>
+                    <button class="tab" data-tab="props">Props</button>
+                  </div>
+                  <div class="tab-body">
+                    <!-- Overview -->
+                    <div class="tabpane active" data-pane="overview">
+                      <div class="info-grid" id="overview-info"></div>
+                      <div class="subhead">Instance configuration</div>
+                      <div class="form-grid">
+                        <div class="field"><label>Memory (MB)</label><input type="number" id="cfg-memory" min="1024" step="512"></div>
+                        <div class="field"><label>CPU cores</label><input type="number" id="cfg-cores" min="1" max="8"></div>
+                        <div class="field"><label>GPU mode</label>
+                          <select id="cfg-gpu">
+                            <option value="swiftshader_indirect">swiftshader_indirect</option>
+                            <option value="swiftshader">swiftshader</option>
+                            <option value="off">off</option>
+                            <option value="host">host</option>
+                          </select>
+                        </div>
+                        <div class="field"><label>Resolution</label>
+                          <div class="two"><input type="number" id="cfg-width" placeholder="1080"><input type="number" id="cfg-height" placeholder="2400"></div>
+                        </div>
+                        <div class="field"><label>Density (dpi)</label><input type="number" id="cfg-dpi" min="120" max="640"></div>
+                        <div class="field"><label>Emulator window</label>
+                          <select id="cfg-nowindow"><option value="true">Headless (use WSATreble host)</option><option value="false">Show emulator window</option></select>
+                        </div>
+                      </div>
+                      <div class="row-end">
+                        <button class="btn ghost" id="btn-save-cfg">Save configuration</button>
+                        <span class="muted small" id="cfg-hint">Changes apply on next start.</span>
+                      </div>
+                      <div class="subhead">ROM</div>
+                      <div class="info-grid" id="overview-rom"></div>
+                    </div>
+                    <!-- Apps -->
+                    <div class="tabpane" data-pane="apps">
+                      <div class="pane-row">
+                        <input type="text" id="apk-path" placeholder="Local APK path on host, or choose a file…" spellcheck="false">
+                        <button class="btn ghost" id="btn-apk-browse">Choose…</button>
+                        <input type="file" id="apk-file" accept=".apk" hidden>
+                        <button class="btn primary" id="btn-install-apk">Install APK</button>
+                      </div>
+                      <div class="pane-row">
+                        <label class="check"><input type="checkbox" id="pkgs-all"> show system packages</label>
+                        <button class="btn ghost" id="btn-refresh-pkgs">⟳ Refresh</button>
+                        <span class="muted small" id="apk-status"></span>
+                      </div>
+                      <div class="list-box" id="pkg-list"></div>
+                    </div>
+                    <!-- Files -->
+                    <div class="tabpane" data-pane="files">
+                      <div class="pane-row">
+                        <input type="text" id="push-path" placeholder="Local file path on host" spellcheck="false">
+                        <button class="btn ghost" id="btn-push-browse">Choose…</button>
+                        <input type="file" id="push-file" hidden>
+                      </div>
+                      <div class="pane-row">
+                        <input type="text" id="push-remote" placeholder="/sdcard/Download/ (optional remote path)">
+                        <button class="btn primary" id="btn-push">Push to Android</button>
+                      </div>
+                      <div class="muted small" id="push-status"></div>
+                      <div class="hint">Files are pushed with adb to the running device. Downloads land in /sdcard/Download by default.</div>
+                    </div>
+                    <!-- Clipboard -->
+                    <div class="tabpane" data-pane="clipboard">
+                      <p class="muted">WSA-style clipboard bridge. Send Windows clipboard or custom text into the focused Android field. On ARM64 devices, text injection uses the Android input service.</p>
+                      <textarea id="clip-text" rows="6" placeholder="Text to send to Android…"></textarea>
+                      <div class="pane-row">
+                        <button class="btn ghost" id="btn-clip-pc">Load Windows clipboard</button>
+                        <button class="btn ghost" id="btn-clip-setpc">Copy to Windows clipboard</button>
+                        <button class="btn primary" id="btn-clip-send">Send to Android</button>
+                      </div>
+                      <div class="muted small" id="clip-status"></div>
+                    </div>
+                    <!-- Notifications -->
+                    <div class="tabpane" data-pane="notifications">
+                      <div class="pane-row">
+                        <button class="btn ghost" id="btn-refresh-notifs">⟳ Refresh</button>
+                        <button class="btn ghost" id="btn-copy-notifs">Copy all to PC clipboard</button>
+                        <span class="muted small" id="notif-status"></span>
+                      </div>
+                      <div class="notif-list" id="notif-list"></div>
+                    </div>
+                    <!-- Logcat -->
+                    <div class="tabpane" data-pane="logcat">
+                      <div class="pane-row">
+                        <label class="check"><input type="checkbox" id="logcat-auto"> auto refresh (3s)</label>
+                        <button class="btn ghost" id="btn-refresh-logcat">⟳ Refresh</button>
+                        <span class="muted small" id="logcat-status"></span>
+                      </div>
+                      <pre class="code" id="logcat-view">—</pre>
+                    </div>
+                    <!-- Boot log -->
+                    <div class="tabpane" data-pane="bootlog">
+                      <div class="pane-row">
+                        <span class="muted small" id="bootlog-status">kernel / emulator console output</span>
+                        <button class="btn ghost" id="btn-clear-bootlog">Clear view</button>
+                      </div>
+                      <pre class="code tall" id="bootlog-view"></pre>
+                    </div>
+                    <!-- Props -->
+                    <div class="tabpane" data-pane="props">
+                      <div class="pane-row">
+                        <button class="btn ghost" id="btn-refresh-props">⟳ Refresh</button>
+                        <span class="muted small" id="props-status"></span>
+                      </div>
+                      <div class="props-table" id="props-table"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ ENGINES ============ -->
+      <section class="view" id="view-engines">
+        <header class="view-head">
+          <div>
+            <h1>Engines &amp; Architecture</h1>
+            <p class="sub">WSATreble keeps the firmware-architecture dispatch explicit: x86/x86_64 stays on Microsoft WSA's native execution environment, ARM64 runs on QEMU ARM64 with a WSA-style host interaction layer.</p>
+          </div>
+        </header>
+        <div class="panel arch-panel">
+          <div class="arch-flow">
+            <div class="arch-node"><div class="arch-title">Firmware Import</div><div class="arch-sub">ext4 · super · OTA · ZIP · tar</div></div>
+            <div class="arch-arrow">→</div>
+            <div class="arch-node"><div class="arch-title">ABI Detection</div><div class="arch-sub">build.prop + ELF init</div></div>
+            <div class="arch-arrow">→</div>
+            <div class="arch-branches">
+              <div class="arch-node teal"><div class="arch-title">x86 / x86_64</div><div class="arch-sub">Native WSA · Hyper-V · WsaClient windows</div></div>
+              <div class="arch-node purple"><div class="arch-title">arm64-v8a</div><div class="arch-sub">Android Emulator QEMU / ranchu TCG</div></div>
+            </div>
+          </div>
+          <div class="arch-desc">
+            <strong>Host interaction layer.</strong> For ARM64 firmware the Android Emulator's bundled <code>qemu-system-aarch64-headless</code> (30.4.5, last build allowing arm64 guests on an x86_64 host) boots the imported GSI over a stock emulator kernel/vendor. A WSATreble host layer presents the framebuffer window, mouse/touch/keyboard input, clipboard bridge, notification list, APK install and file push — the same desktop-facing capabilities WSA exposes, without needing WSA's x86_64 guest framework binaries.
+          </div>
+        </div>
+        <div class="grid engine-grid" id="engine-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============ MODALS ============ -->
+  <div class="modal-back hidden" id="modal-back">
+    <div class="modal" id="modal-new">
+      <div class="modal-head"><h2>Create device</h2><button class="btn ghost icon modal-close">✕</button></div>
+      <div class="modal-body">
+        <div class="field"><label>ROM</label><select id="new-rom"></select></div>
+        <div class="field"><label>Device name</label><input type="text" id="new-name" placeholder="My Android device"></div>
+        <div class="field"><label>Backend</label>
+          <select id="new-backend">
+            <option value="">Auto (by firmware ABI)</option>
+            <option value="emulator-arm64">emulator-arm64 — QEMU ARM64 / TCG</option>
+            <option value="wsa-native">wsa-native — Microsoft WSA (x86/x86_64)</option>
+          </select>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label>Memory (MB)</label><input type="number" id="new-memory" value="3072" step="512"></div>
+          <div class="field"><label>CPU cores</label><input type="number" id="new-cores" value="4" min="1" max="8"></div>
+          <div class="field"><label>Width</label><input type="number" id="new-width" value="1080"></div>
+          <div class="field"><label>Height</label><input type="number" id="new-height" value="2400"></div>
+          <div class="field"><label>DPI</label><input type="number" id="new-dpi" value="440"></div>
+          <div class="field"><label>GPU</label>
+            <select id="new-gpu"><option>swiftshader_indirect</option><option>swiftshader</option><option>off</option></select>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="new-nowindow" checked> headless emulator (use WSATreble host window / web screen)</label>
+        <div class="modal-hint" id="new-backend-hint"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn ghost modal-close">Cancel</button>
+        <button class="btn primary" id="btn-create-go">Create device</button>
+      </div>
+    </div>
+
+    <div class="modal wide" id="modal-detail">
+      <div class="modal-head"><h2 id="detail-title">ROM details</h2><button class="btn ghost icon modal-close">✕</button></div>
+      <div class="modal-body" id="detail-body"></div>
+      <div class="modal-foot">
+        <button class="btn primary" id="btn-detail-create">Create device from this ROM</button>
+        <button class="btn ghost modal-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

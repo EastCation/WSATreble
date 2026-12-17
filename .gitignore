@@ -1,0 +1,46 @@
+# Local configuration
+/config.json
+
+# Runtime data: imported ROMs, overlays, instances, userdata, logs
+/data/
+
+# Bundled runtime binaries / SDK / QEMU / firmware assets (too large or
+# third-party; provide externally or via Releases)
+/tools/*
+!/tools/arm64/
+/tools/arm64/*
+!/tools/arm64/host/
+/tools/arm64/host/*
+!/tools/arm64/host/src/
+!/tools/arm64/bridge/
+/tools/arm64/bridge/*
+!/tools/arm64/bridge/src/
+!/tools/arm64/treble-window-bridge
+
+# Large/generated artefacts anywhere
+*.vhdx
+*.img
+*.apk
+*.zip
+*.7z
+*.log
+*.obj
+*.pdb
+*.ilk
+*.exe
+*.dll
+*.so
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# OS / editors
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/
