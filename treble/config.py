@@ -83,8 +83,8 @@ class Config:
     def adb(self) -> str | None:
         cands = [
             self.get("adb"),
-            shutil.which("adb"),
             str(self.sdk_root / "platform-tools" / "adb.exe"),
+            shutil.which("adb"),
             r"F:\platform-tools\adb.exe",
         ]
         for c in cands:

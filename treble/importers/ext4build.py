@@ -38,7 +38,8 @@ def build_ext4_from_dir(tree_dir: Path, out_img: Path, label: str = "system",
     mke2fs = shutil.which("mke2fs") or ("/usr/sbin/mke2fs" if os.path.exists("/usr/sbin/mke2fs") else None)
     if mke2fs and os.name != "nt":
         cmd = [mke2fs, "-q", "-t", "ext4", "-b", "4096", "-L", label, "-d", str(tree_dir), str(out_img), str(blocks)]
-        p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                           encoding="utf-8", errors="replace")
         if p.returncode != 0:
             raise RuntimeError(f"mke2fs failed: {p.stdout.strip()}")
         return out_img

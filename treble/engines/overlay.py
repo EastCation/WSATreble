@@ -466,7 +466,11 @@ def _stock_sibling_parts(img_dir: Path, rom_dir: Path, progress=None) -> list[tu
 
 def prepare_system_overlay(engine, inst: dict, rom: dict, img_dir: Path, progress=None) -> dict:
     """Build (or reuse) a bootable ``system.img`` GPT disk for *rom* and return a descriptor."""
-    src = Path(rom["system_img"])
+    def _rp(p) -> Path:
+        pp = Path(p)
+        return pp if pp.is_absolute() else engine.cfg.home / pp
+
+    src = _rp(rom["system_img"])
     if not src.exists():
         raise FileNotFoundError(f"ROM system image missing: {src}")
     rom_dir = engine.cfg.roms_dir / rom["id"]
@@ -537,11 +541,12 @@ def prepare_system_overlay(engine, inst: dict, rom: dict, img_dir: Path, progres
         part_map = {p.get("name"): p.get("path") for p in (rom.get("parts") or [])}
         # Full OTA/device ROMs may ship their own product/system_ext partitions.
         for sib in ("system_ext", "product"):
-            pth = part_map.get(sib)
-            if pth and Path(pth).is_file() and (_looks_ext4(Path(pth)) or _looks_erofs(Path(pth))):
-                parts.append((sib, Path(pth)))
+            p = part_map.get(sib)
+            pth = _rp(p) if p else None
+            if pth and pth.is_file() and (_looks_ext4(pth) or _looks_erofs(pth)):
+                parts.append((sib, pth))
                 used.add(sib)
-                if _looks_erofs(Path(pth)):
+                if _looks_erofs(pth):
                     erofs_parts.append(sib)
         tmp_stock: list[tuple[str, Path]] = []
         # Vendor must remain the patched emulator/virtio vendor for QEMU virt.

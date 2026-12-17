@@ -6,6 +6,16 @@ WSATreble 是一个 WSA 风格的 Android 子系统实验项目：使用上游 Q
 
 > **早期预览，按现状发布。** 目前仅在开发机上验证，欢迎反馈问题。
 
+## Download
+
+不想自己准备运行资源？直接下载 [Releases](https://github.com/EastCation/WSATreble/releases) 中的 **WSATreble AOSP Android 12L (ARM64)** 即点即用包：
+
+1. 解压到任意目录
+2. 双击 `Start.bat`
+3. 等待首次启动完成（QEMU TCG 软件模拟，需数分钟），会自动打开 Android 原生窗口
+
+包内已包含 QEMU、Mesa/virgl/ANGLE、AOSP Android 12L ARM64 系统镜像和便携 Python，无需安装依赖。退出运行 `Stop.bat`。
+
 ## Status
 
 | 组件 | 状态 |
@@ -29,7 +39,7 @@ WSATreble 是一个 WSA 风格的 Android 子系统实验项目：使用上游 Q
 ## Known limitations
 
 - **没有硬件加速**：ARM64 通过 QEMU TCG 软件翻译运行，启动和应用响应较慢（首次启动约数分钟）
-- **没有预编译运行资源**：QEMU/virgl 二进制、baseline 系统镜像、Android platform-tools 和 ROM 数据不随仓库分发，需要自行准备或等待 Releases 资源包
+- **源码仓库不含运行资源**：QEMU/virgl 二进制、baseline 系统镜像、Android platform-tools 和 ROM 数据不随仓库分发；请下载 Releases 即点即用包，或自行准备
 - **TEE 安全能力关闭**：银行、支付宝、Play Integrity、DRM、硬件 keystore 类应用无法正常运行
 - **仍为实验性**：部分应用/ROM 可能崩溃或无法显示；物理扫描模式固定为启动皮肤分辨率，窗口缩放通过逻辑显示覆盖实现
 - 原生窗口宿主为单客户端连接，同一实例不要同时运行多个宿主
@@ -44,7 +54,7 @@ WSATreble 是一个 WSA 风格的 Android 子系统实验项目：使用上游 Q
 - TAP 虚拟网卡（可选；不安装仍可通过 SLIRP 上网）
 - 本机运行资源：`tools/android-sdk/`、`tools/arm64/`、`tools/arm64_dbg/`、`data/`（不随仓库分发）
 
-## Getting started
+## Getting started (from source)
 
 ### 1. 获取代码与依赖
 

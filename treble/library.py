@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 from pathlib import Path
 
@@ -14,6 +15,16 @@ class Library:
         self.cfg.roms_dir.mkdir(parents=True, exist_ok=True)
         self.cfg.instances_dir.mkdir(parents=True, exist_ok=True)
 
+    def _resolve(self, path: str | os.PathLike) -> Path:
+        p = Path(path)
+        if p.is_absolute():
+            return p
+        for base in (self.cfg.home, self.cfg.data_dir):
+            cand = base / p
+            if cand.exists():
+                return cand
+        return self.cfg.home / p
+
     # ---- ROMs -----------------------------------------------------------------
     def roms(self) -> list[dict]:
         out = []
@@ -24,7 +35,7 @@ class Library:
             if mp.is_file():
                 try:
                     m = json.loads(mp.read_text(encoding="utf-8"))
-                    if m.get("system_img") and Path(m["system_img"]).exists():
+                    if m.get("system_img") and self._resolve(m["system_img"]).exists():
                         out.append(m)
                 except Exception:
                     continue
@@ -39,7 +50,7 @@ class Library:
             m = json.loads(mp.read_text(encoding="utf-8"))
         except Exception:
             return None
-        if not m.get("system_img") or not Path(m["system_img"]).exists():
+        if not m.get("system_img") or not self._resolve(m["system_img"]).exists():
             return None
         return m
 

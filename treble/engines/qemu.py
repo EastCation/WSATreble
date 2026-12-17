@@ -245,7 +245,7 @@ class QemuArm64Engine(Engine):
         if q.exists():
             try:
                 p = subprocess.run([str(q), "--version"], capture_output=True, text=True,
-                                   timeout=15)
+                                   encoding="utf-8", errors="replace", timeout=15)
                 version = (p.stdout or "").splitlines()[0] if p.stdout else None
             except Exception:
                 pass
