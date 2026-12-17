@@ -34,7 +34,7 @@ def _progress_printer():
             else:
                 bar_n = 24
                 n = int(frac * bar_n)
-                print(f"\r  [{'█' * n}{'░' * (bar_n - n)}] {frac * 100:5.1f}% {msg[:70]:<70}", end="", flush=True)
+                print(f"\r  [{'>' * n}{'=' * (bar_n - n)}] {frac * 100:5.1f}% {msg[:70]:<70}", end="", flush=True)
                 if frac >= 1.0:
                     print(flush=True)
     return prog
